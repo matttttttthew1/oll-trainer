@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>OLL trainer</title>
-<meta name="claude:search" content="A trainer for learning all 57 OLL cases on the 3x3 Rubik's Cube. Pick a shape such as T, Fish or Lightning Bolt, see each case as a top-down diagram with its algorithm, and jump to the exact second of the video that shows it. Mark cases as learning or known, and drill them as flash cards. Yellow header, black cube diagrams, card grid.">
+<meta name="claude:search" content="A trainer for learning all 57 OLL cases on the 3x3 Rubik's Cube. Pick a shape such as T, Fish or Lightning Bolt, see each case as a top-down diagram with its algorithm, and jump to the exact second of the video that shows it. Mark cases as learning or known, and drill them with setup moves to try on a real cube. Yellow header, black cube diagrams, card grid.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
 <style>
@@ -104,8 +104,12 @@ aside p{margin:0}
 
 /* drill */
 #quiz{text-align:center}
-#quiz .big{width:min(260px,64vw);margin:8px auto 16px}
-#quiz .big svg{transition:transform .5s}
+#quiz .big{width:min(190px,46vw);margin:14px auto 10px}
+#quiz p{max-width:60ch;margin-inline:auto}
+#quiz .moves{font-size:clamp(20px,2.6vw,25px);font-weight:500;line-height:1.5;word-spacing:.1em;margin:6px auto 0}
+.moves span{display:inline-block;margin:0 .45em}
+#quiz .hint{color:var(--soft);font-size:15px}
+.lnk{border:0;background:none;text-decoration:underline;min-height:44px;color:var(--soft);font-size:15px}
 .qb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
 .qb .btn{min-height:52px}
 .drill .cols{grid-template-columns:minmax(0,820px);justify-content:center;padding-top:20px}
@@ -300,7 +304,7 @@ const pic=(m,rim=true)=>{let r='';const x=i=>i==0?2:i==4?90:12+(i-1)*26;
 
 // --- saved state ---
 const KEY='oll-trainer',$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-let S={st:{},note:{},shape:-1,fs:'',fe:'',rate:1,loop:true,sel:21};
+let S={st:{},note:{},shape:-1,fs:'',fe:'',rate:1,loop:true,sel:21,short:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch{}
 if(!BY[S.sel])S.sel=21;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
@@ -365,18 +369,88 @@ const step=d=>{const v=visible();if(!v.length)return;const i=v.findIndex(c=>c.n=
   document.querySelector('.card.on')?.scrollIntoView({block:'nearest'})};
 const open=on=>document.body.classList.toggle('open',on);
 
-// --- drill: flash cards, turned to a random angle like in a real solve ---
+// --- drill: set the case up on a real cube at a random angle, solve it, then check ---
+// Four setups per case. Each gives the position the algorithm solves, plus 0-3 quarter turns of the top,
+// by a different route, so it does not give the algorithm away. The right algorithm leaves the cube solved.
+const SETUPS={
+1:["D R2 U' B2 U B2 R2 U' B L U L' R' U2 R2 B' D' R'","R2 U R2 U' R2 U' R2 U2 F R2 U2 R' U' B U' B' R' F'","D R2 U' B2 U B2 R2 U' B L U L' R' U2 R2 B' D' R' U2","R2 U F2 U' F2 R2 D' U2 L' B' U B2 L2 B' F' L' D F"],
+2:["F2 L2 D2 L2 F2 U B2 D' R2 F R F' U R2 D B R' B","U' B2 U L2 U' R2 U L2 U' F R2 B R' F2 U2 F R B","R2 U F2 D' B2 D F2 U' R2 U2 F2 L F L' U2 L' F' L' F2","L2 D' B2 D B2 D' B2 D L2 U' L2 B L B' U2 B' L' B' L2"],
+3:["D2 U2 L2 R2 D2 U2 R' B' L B' R' U2 R B' L R'","D2 U2 L2 R2 D2 U2 R' B' L B' R' U2 R B' L R' U","L2 R2 D2 U2 L' F' R F' L' U2 L F' L' R D2","D2 U B2 F2 D2 U2 B' L' F L' B' U2 B L' B' F"],
+4:["U L2 U' R2 U L2 U' R2 U2 L D2 R' F2 U2 F' R D2 L' B2","D R2 U R2 D' U F2 U' B' R F' R B U2 B' R B F'","U2 L2 R' F L' F R U2 R' F L' R","U' B2 F' L B' L F U2 F' L F B'"],
+5:["U F' L' B L' B' L2 F U'","U F' L' B L' B' L2 F","U2 L' B' R B' R' B2 L","U' B' R' F R' F' R2 B"],
+6:["F2 L2 D2 L2 F2 R2 U2 L' B R' B L U2 R'","D2 L2 R2 D2 U2 L2 R' B L' B L B2 R' U'","D2 L2 R2 D2 U2 L2 R' B L' B L B2 R'","D2 L2 R2 D2 U2 L2 R' B L' B L B2 R' U"],
+7:["L2 B2 R2 D2 L2 F2 L' D2 R' B' L B' R' U2","L2 B2 R2 D2 L2 F2 L' D2 R' B' L B' R' U'","L2 B2 R2 D2 L2 F2 L' D2 R' B' L B' R'","U L' B L' B' L2 F U2 F'"],
+8:["U2 L' B2 R B R' B L U2","U2 L' B2 R B R' B L U'","U2 L' B2 R B R' B L","U' B' R2 F R F' R B"],
+9:["L2 U' L2 F2 D' U2 L2 D L' F' L' F' L F' L' F2 U2 F2","D L2 D' B2 L2 U L2 U B' L' B' L' B L' B' L2 U2 L2","B2 D' R2 F2 R2 B2 D2 U2 R2 U F' U2 L B' L B R2 D2 B'","B2 U B2 R2 D' F2 D' F2 D2 R2 B2 L' B2 R B' R' B' L B2"],
+10:["F2 R2 F2 U F2 R2 F2 R' U' R F U R2 U' R' F'","U L2 D2 R2 F2 L2 U2 R2 B' L2 F2 L' F' L F2 L2 B'","F2 R2 F2 U F2 R2 F2 R' U' R F U R2 U' R' F' U2","R2 U' F2 U' B2 L2 D' L2 B2 U F' R2 B' R B R F' R2"],
+11:["B2 L2 R2 F2 D R' B' L B' L R2 F2 R U","U' B2 R2 B' L2 F' L' F L' B R2 B2","B2 L2 R2 F2 D R' B' L B' L R2 F2 R U'","B2 L2 R2 F2 D R' B' L B' L R2 F2 R"],
+12:["U' B2 F2 D' B2 F2 U' B2 F' L B' L B' F2 R2 F'","U2 L2 R2 D' L2 R2 U' L2 R' F L' F L' R2 B2 R' U2","U2 L2 R2 D' L2 R2 U' L2 R' F L' F L' R2 B2 R' U'","U2 L2 R2 D' L2 R2 U' L2 R' F L' F L' R2 B2 R'"],
+13:["D' R2 D B2 U' B2 R' U B' U' R' U R' B R","R2 U R2 D' F2 D U' F' U R' U' F' U F' R F","D' U2 L2 D F2 U' F2 L' U F' U' L' U L' F L","D' R2 D B2 U' B2 R' U B' U' R' U R' B R U'"],
+14:["R2 D' R2 D B2 U' B2 U R2 F D U R U' R' D' F' R2","R2 B2 D' R2 D R2 B2 F2 D2 F' D2 B R' F' R' B' U R2","U F2 R2 D' F2 D F2 L2 R2 D2 L' D2 R F' L' F' R' U F2","U R2 U F2 U2 F2 U F2 U F2 L F2 R F' R' F' L' U R2"],
+15:["U' F2 D' B2 D' B2 D2 F2 L' F2 D B' R B D' F2 L","L2 D' R2 D' R2 D2 L2 B' L2 D R' F R D' L2 B","U2 L2 D' L2 B' U' L R' U L2 R B D L","R2 D2 L2 D L2 D R2 U2 F' R2 D L' B L D' R2 F"],
+16:["B2 U' L2 U L2 B2 D L2 R' F' R D' L' F U F' L'","L2 D' L2 D F2 L2 D U F' D' L' F' U F2 U L' U2 F2","U' R2 F2 L2 D2 L2 F2 R2 U R B U B2 U' R' B' U B","D2 F2 R2 F2 U2 F2 R2 F2 U F R U R2 U' F' R' U R D2"],
+17:["R2 B2 L2 D' L2 B2 R2 F2 U' L' D2 R B R' D2 L F2","U F2 R2 B2 D' B2 R2 F2 L2 U' B' D2 F R F' D2 B L2","U2 R2 F2 L2 D' L2 F2 R2 B2 F' D B L B' D' F U' B2","R2 F2 L2 B2 D B2 L2 F2 U L' D R B R' D' L U' R2"],
+18:["B2 D L2 D' R2 D L2 D' F' L F' D2 F2 R2 F' L' F B2","R2 D' L2 D R2 D' B2 R2 D' U' B' D2 L B' L F' R' F' R","R2 D' L2 D R2 D' B2 R2 D2 R' D2 B R' B L' F' L' F D","U2 L2 D' R2 D L2 D' F2 L2 D' U' F' D2 R F' R B' L' B' L"],
+19:["U' L2 D L2 U R2 U' L' U B L' B' L' R F' R D' L'","B2 D B2 U F2 U' B' U R B' R' B' F L' F D' B'","F2 R2 U2 F2 U F2 U R2 F2 U F' U2 L' U B' U B L F","U B2 D2 U R2 U2 R' F' R' D2 U' B' U L' U' L' B'"],
+20:["L2 U F2 U' B2 U' B2 D L2 D B2 U' L' R' B' D2 F2 L R'","U2 R2 U' B2 D L2 D' B2 F2 U R2 U' B' F' R' B F' U2 R2","L2 B2 R2 D B2 F2 L2 R2 U' L2 F2 L' R' F' U2 R L' F2","R2 U' B2 D L2 D' B2 F2 U R2 U' B' F' R' B F' U2 R2"],
+21:["L2 U L2 U L2 F2 L2 F2 U L' U L2 F2 L F2 U' L'","U B2 U B2 U B2 L2 B2 L2 U B' U B2 L2 B L2 U' B'","U2 R2 U R2 U R2 B2 R2 B2 U R' U R2 B2 R B2 U' R'","U' F2 U F2 U F2 R2 F2 R2 U F' U F2 R2 F R2 U' F'"],
+22:["B2 R2 D F2 U' R2 U F2 R2 B' D' B' U B D2 F2 D' B'","U R2 U2 F2 R2 F2 U2 R2 F' U2 F2 U' F2 U F2 U2 F'","L2 D R2 D2 L' D2 R2 F2 U F2 D' U' L'","R2 B2 D' F2 D2 B2 U B2 D L2 D' B D' R2 D' R2 F2 D B"],
+23:["R2 U B2 D' L2 U R2 F2 D U' R' D' L2 D R' U' R2","U F2 U R2 D' B2 U F2 L2 D U' F' D' B2 D F' U' F2","D2 L2 U' L2 D R2 D' L2 D2 U2 R' D L2 D' R U R2","D' L2 U' L2 U F2 D' B2 D2 U2 F' D B2 D' F U F2"],
+24:["U R2 D R' U R D' R' U' R' U'","U R2 D R' U R D' R' U' R'","U2 F2 D F' U F D' F' U' F'","U' L2 D L' U L D' L' U' L'"],
+25:["L2 D R2 D' L' D R2 D' L'","L2 D R2 D' L' D R2 D' L' U","U2 R2 D L2 D' R' D L2 D' R'","U' F2 D B2 D' F' D B2 D' F'"],
+26:["B2 L2 D F2 L2 B2 U R' U R' U L F2 L'","D2 U' B2 F2 D2 U2 B2 F' U F' U F U2 F'","D2 U' B2 F2 D2 U2 B2 F' U F' U F U2 F' U","B2 L2 F2 D F2 L2 B' U B' U F R2 F'"],
+27:["U' F2 R2 F2 U2 F2 R2 F2 U2 R' U' R2 U R2 U' R'","R2 F2 R2 U2 R2 F2 R2 U' L' U' L U' R' F2 R","R2 F2 R2 U2 R2 F2 R2 U' L' U' L U' R' F2 R U","R2 B2 R2 U R2 B2 L2 R' D' R D' R' D2 R' L2"],
+28:["R2 F2 U R2 U' F2 R2 B' F' R' F2 R F B","U F2 L2 U F2 U' L2 F2 L' R' F' L2 F L R","L2 R2 D' F2 D2 L2 F2 R2 U L2 B2 L' R' F' U2 F' L' R","U' B2 R2 D L2 D' R2 B2 L' R' F' U2 F R L"],
+29:["L2 R2 D L2 R2 U L2 F2 L2 R' F' U' F U R' B2 R2","R2 U F2 U L2 U L2 U' L' B L2 B' L' F2 U' R2","R2 U F2 U L2 U L2 U' L' B L2 B' L' F2 U' R2 U","R2 U F2 U L2 U L2 U' L' B L2 B' L' F2 U' R2 U2"],
+30:["L2 U' L2 U B' L' D L2 F' L2 F D' L B","B2 U' B2 D L2 D' L2 U L2 U' L' U2 F' L F L' U2 L'","F2 D B2 D B2 D2 F2 R2 B' R B U R U' R' U' R2","U2 F2 U' F2 D R2 D' R2 U R2 U' R' U2 B' R B R' U2 R'"],
+31:["D' F2 U L2 B2 R2 U' B2 L2 U' F2 U L F' D' F D L' F2","U F' L F U F' U' L' U F","U2 L' B L U L' U' B' U L","U' B' R B U B' U' R' U B"],
+32:["B2 U B2 D' R2 D R2 U2 B' R B R U2 R' B' R' B","B2 D' U R2 U R2 D U' B' L' B' U' B U L U' B'","D2 L2 R2 D2 U2 L2 R' B' R' U' R U B U' R'","D2 U B2 F2 D2 U2 B2 F' R' F' U' F U R U' F'"],
+33:["F2 U F' R F U' F' R' F'","F2 U F' R F U' F' R' F' U","F2 U F' R F U' F' R' F' U2","U' R2 U R' B R U' R' B' R'"],
+34:["R2 F2 D L2 D' F2 R2 U2 F2 D2 L' D2 F2 U' B' U' B' R'","F2 L2 U2 L2 F2 L2 U2 L' R' D' F D F L' R2 U' R'","U R2 F2 D2 F2 R2 B2 U2 B' F' D' L D L B' F2 U' F'","U2 F2 L2 D2 L2 F2 R2 U2 L' R' D' B D B L2 R' U' L'"],
+35:["U2 F' U2 F R' F R F2 U2 F","D2 U' B2 F2 D2 U2 B2 F' U2 F' L F' L' F2 U2 F'","U2 F2 L2 D2 L2 F2 R2 U2 R' B2 R' B L' B' L2 U2 L'","U R' U2 R B' R B R2 U2 R"],
+36:["L2 F2 L2 R2 U R2 U' B2 L2 F' L' F2 L F' L2 R2 B2","L2 U L2 B2 U B2 L2 U' L2 U L' B U' B' U B' L","R2 D' F2 D R2 U R2 D2 F2 D' B' D' R' B' U2 B2 U R'","U R2 U2 F2 U R2 U B2 F' L F2 L' B2 F R2 U2 F2"],
+37:["R2 U R2 U' R' F R2 F' R'","U F2 U F2 U' F' L F2 L' F'","U2 L2 U L2 U' L' B L2 B' L'","R2 U R2 U' R' F R2 F' R' U'"],
+38:["U' L2 B2 U' B2 L2 B2 F2 D B2 D2 F' R' U R U' R F'","B2 R2 U' R2 B2 L2 R2 D R2 D2 L' F' U F U' F L'","R2 F2 D2 L2 F2 R2 U L2 U' L2 U B' L' U L U' L B'","D' B2 D L2 U' B2 F2 R2 B' R' B2 R' B2 F2 L2 B"],
+39:["B2 D F2 D' B2 D F2 D' B' L U' R' U L' R B","U R2 D L2 D' R2 D L2 D' R' B U' F' U B' F R","U2 F2 D B2 D' F2 D B2 D' F' R U' L' U L R' F","B2 R2 U' B2 U' B2 U R' D' U B U' B' D R' B2"],
+40:["U' F2 L2 B2 D B2 L2 F2 U2 B' R' B R' U' R U R","R2 B2 L2 D L2 B2 R2 U2 R' F' R F' U' F U F","B2 D L2 B2 R2 U F2 R2 U2 F' L' F L' U' L U L","U2 R2 F2 L2 D L2 F2 R2 U2 L' B' L B' U' B U B"],
+41:["B2 D L2 B2 R2 U F2 R' B U F' L2 B' F U R'","B2 D L2 B2 R2 U F2 R' B U F' L2 B' F U R' U","B2 D L2 B2 R2 U F2 R' B U F' L2 B' F U R' U2","B2 D L2 B2 R2 U F2 R' B U F' L2 B' F U R' U'"],
+42:["L2 U' B2 L2 U' F2 D R2 D' B2 R' B' R2 B R F2 U B2 L2","U B2 U' R2 B2 D' B2 D L2 U' R' F R2 F' L2 R' U R2 B2","L2 D B2 F2 D F2 U' L2 D2 L2 U' B' R' F2 L' F2 R B' L2","U' F2 U' L2 F2 D' F2 D R2 U' L' B L2 B' L' R2 U L2 F2"],
+43:["U F' L' U' L U F U'","U F' L' U' L U F","U2 L' B' U' B U L","U' B' R' U' R U B"],
+44:["F2 L2 R2 B2 F' R' D' R D F' L2 R2 B2","L2 D' U B2 U B2 D U' L' F U F' U' L'","D2 F2 U B2 D2 U2 F2 U' B' L U L' U' B'","D2 U L2 R2 D2 U2 L2 R' B U B' U' R'"],
+45:["D2 U L2 R2 D2 U2 L2 R' U B U' B' R' U","D2 U L2 R2 D2 U2 L2 R' U B U' B' R' U2","D2 U L2 R2 D2 U2 L2 R' U B U' B' R' U'","D2 U L2 R2 D2 U2 L2 R' U B U' B' R'"],
+46:["R2 D2 L2 F2 R2 U' L' U B R B2 R F R2 U' L' B'","U F' U' L F' L' F U F","U2 L' U' B L' B' L U L","U' B' U' R B' R' B U B"],
+47:["L2 U' F2 U L2 U R2 B2 U' L' B2 L' D2 L2 F R' F' R2 D","F2 L2 F2 L2 F2 U' F2 U2 F2 U L2 B L2 B' U2 F2 L F' L' F2","R2 D' F2 D F2 U' F2 U R U' F U R' F2 R2 U' B U2 B'","D B2 L2 D B2 D B2 U' L2 D2 F' L2 F' D2 F2 R B' R' B2"],
+48:["F2 D R2 D' R2 U R2 U' B2 F' R' B R' B2 U2 B2 F' U2 B","U2 L2 B2 D L2 F2 U' R2 U F U' L' U L' D' L2 F2 U' F'","D2 F2 U B2 D2 U2 F2 U' B' U L U' L' U L U' L' B'","U L2 D2 L2 B2 R2 U' L2 D L' U' L' R2 U' B2 R B' R' B"],
+49:["U B' L U2 R' F U' F' R U2 L' B","U L2 D2 F2 L2 B2 U2 B2 L' B2 R2 B' L' F2 L2 B'","D2 B2 R2 B2 D2 U2 F' L2 F2 R' F' L R U2 L'","D' F2 L2 B2 D U' L' F2 R2 F' L' B F U2 B'"],
+50:["R2 F2 R2 B' R2 F2 R' B L' R' U2 L","U F2 R2 B2 R' B2 R2 F' R B' F' U2 B","U2 L2 F2 R2 F' R2 F2 L' F L' R' U2 R","U' B2 R2 B2 L' B2 R2 B' L B' F' U2 F"],
+51:["D2 U L2 R2 D2 U2 L2 R' B U B' U' B U B' U' R' U","D2 U L2 R2 D2 U2 L2 R' B U B' U' B U B' U' R' U2","R2 U B2 F2 U2 B2 U B2 F R F' U2 B2 F2 U' R' B2 R'","D2 U L2 R2 D2 U2 L2 R' B U B' U' B U B' U' R'"],
+52:["R2 D2 U2 L2 R2 D2 U2 L' F R' F R F' U F' U' L'","U B' R' F R' F' R U' R U B","U2 R' F' U' F U' R U R' U R","U' F' L' U' L U' F U F' U F"],
+53:["U' L2 D' F2 D L2 U R' U2 F R B2 F' R' B R2 U2 B R","F2 D B2 D F2 U2 B2 U R2 U2 R' B2 F' L B' L B' F R'","L2 B2 R2 F2 U' R2 B2 U L D F2 D' U' F L2 F U2 D' L","R2 D L2 D L2 U2 L2 U' L2 U' L2 F L F' L D2 U' R' B2 R'"],
+54:["D B2 D' R2 U R2 U F2 D B2 R' D' U R U' F' R U F'","D R2 U' B2 U B2 R2 U F' L F' L' F2 R2 D' R' U2 R'","F2 U L2 U' L2 F2 D' U L' D L' F' L' F' U2 F2 U' L'","D F2 U L2 U' L2 F2 D2 U2 B' D B' L' B' L' U2 L2 U' B'"],
+55:["U' F2 U' R2 F2 U F2 U' R2 F' D' F D U2 R' F R U' F2","L2 U' F2 L2 U L2 U' F2 L' D' L D U2 F' L F U' L2","U' F2 U' R2 U' R2 U F2 R' U2 R F R2 F' U R' U R","L2 U' F2 U' F2 U L2 F' U2 F L F2 L' U F' U F"],
+56:["U B2 U2 B2 L2 U L2 D' B2 U2 R' B' R B D U2 B U2 B","U2 R2 U2 R2 B2 U B2 D' R2 U2 F' R' F R D U2 R U2 R","D' L2 U2 L2 F2 U F2 U' F2 U2 L' F' L F D U2 F U2 F","L2 U2 L2 F2 U F2 D' L2 U2 B' L' B L D U2 L U2 L"],
+57:["R2 F2 D L2 B2 L2 D' F' L R' U R2 U' R L' F'","U' R2 F2 D2 F2 R2 B2 U2 B' U L' U' L2 B' L' U L","R2 B2 L2 D' L2 B2 R2 U' R' U' F U F2 R F U' F'","U' F2 L2 D' R2 B2 R2 D L' B F' U F2 U' F B' L'"]};
+const tidy=a=>{const o=[];for(const[f,n]of parse(a)){const l=o.at(-1);if(l&&l[0]==f){l[1]=(l[1]+n)%4;if(!l[1])o.pop()}else o.push([f,n])}return text(o)};
+const setupFor=(c,k)=>S.short||!SETUPS[c.n]?tidy(c.setup+[""," U"," U2"," U'"][k]):SETUPS[c.n][k];
+const groups=a=>{const m=a.split(' '),o=[];while(m.length)o.push(m.splice(0,4).join(' '));return o.map(g=>`<span>${g}</span>`).join(' ')};
 let D=null;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const ask=()=>{D.show=false;D.rot=(Math.random()*4|0)*90;if(ready)yt.pauseVideo();if(D.q.length)S.sel=D.q[0];drawDrill()};
+const ask=()=>{D.show=false;D.k=Math.random()*4|0;if(ready)yt.pauseVideo();if(D.q.length)S.sel=D.q[0];drawDrill()};
 const drawDrill=()=>{const cl=document.body.classList;cl.toggle('drill',!!D);cl.toggle('hide',!!D&&!D.show);cl.toggle('done',!!D&&!D.q.length);$('quiz').hidden=!D;if(!D)return;
   if(!D.q.length){$('qhead').textContent='Drill finished';$('qbody').innerHTML=`<p style="font-size:20px;margin:24px 0">You got ${D.n-D.miss.size} of ${D.n} on the first try.</p>${D.miss.size?`<p style="margin-bottom:20px">Worth another look: ${[...D.miss].map(n=>'OLL '+n).join(', ')}</p>`:''}<div class="qb"><button class="btn main" type="button" data-d="again">Drill again</button><button class="btn" type="button" data-d="end" style="background:var(--bg)">Back to cases</button></div>`;return}
-  const c=BY[D.q[0]];$('qhead').innerHTML=(D.show?`OLL ${c.n}`:'What’s the algorithm?')+`<small>${D.q.length} left</small>`;
-  if(D.show){$('qbody').innerHTML='<div class="qb"><button class="btn" type="button" data-d="miss" style="background:var(--bg)">Missed it</button><button class="btn main" type="button" data-d="got">Got it</button></div>';drawPanel();playClip()}
-  else $('qbody').innerHTML=`<div class="big">${pic(c.map).replace('<svg','<svg style="transform:rotate('+D.rot+'deg)"')}</div><button class="btn main" type="button" data-d="show" style="width:100%;min-height:52px">Show algorithm</button><p style="margin-top:12px;font-size:14px;color:var(--soft)">Shown from a random angle, like in a real solve.</p>`};
+  const c=BY[D.q[0]];$('qhead').innerHTML=(D.show?`OLL ${c.n}`:'Set it up, then solve it')+`<small>${D.q.length} left</small>`;
+  if(D.show){$('qbody').innerHTML=`<div class="qb"><button class="btn" type="button" data-d="miss" style="background:var(--bg)">Missed it</button><button class="btn main" type="button" data-d="got">Got it</button></div>
+    <p class="moves" id="qalg">${D.k?`<span>${['',"U'",'U2','U'][D.k]}</span> `:''}${esc(c.alg)}</p>
+    <p style="margin:4px auto">${D.k?'The first move lines the top up with the video’s angle. ':''}Done right, your whole cube is solved.</p>
+    <p class="hint" style="margin-bottom:14px">Used a different algorithm? Then only the yellow face has to be solved. Get your cube back to solved before the next one.</p>`;drawPanel();playClip()}
+  else{const a=setupFor(c,D.k);$('qbody').innerHTML=`<p class="hint">Start with a solved cube, yellow on top, and do these moves:</p><p class="moves" id="qsetup">${groups(a)}</p>
+    <div class="big">${pic(look(turn(solved(),parse(a))))}</div><p style="margin-bottom:14px">This is the top of your cube, seen from above. Now make it all yellow.</p>
+    <button class="btn main" type="button" data-d="show" style="width:100%;min-height:52px">Show algorithm</button>
+    <button class="lnk" type="button" data-d="swap">${S.short?'Use setups that hide the answer':'Use shorter setups (they’re the algorithm backwards)'}</button>`}};
 const startDrill=ns=>{D={q:shuffle(ns),n:ns.length,miss:new Set};open(false);scrollTo(0,0);ask()};
 const endDrill=()=>{D=null;if(ready)yt.pauseVideo();save();drawDrill();drawList();drawPanel()};
 const answer=a=>{if(a=='show'){D.show=true;drawDrill()}
+  else if(a=='swap'){S.short=!S.short;save();drawDrill()}
   else if(a=='got'){D.q.shift();ask()}
   else if(a=='miss'){const n=D.q.shift();D.miss.add(n);D.q.splice(3,0,n);ask()}
   else if(a=='again')startDrill(visible().map(c=>c.n));
@@ -408,7 +482,7 @@ $('drill').onclick=()=>startDrill(visible().map(c=>c.n));
 $('qend').onclick=endDrill;
 $('qbody').onclick=e=>{const a=e.target.dataset.d;if(a)answer(a)};
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(e.key==' '&&!/BUTTON|^A$/.test(e.target.tagName)){e.preventDefault();playPause()}
+  if(e.key==' '&&!/BUTTON|^A$/.test(e.target.tagName)){e.preventDefault();if(!D||D.show)playPause();else if(D.q.length)answer('show')}
   else if(e.key=='Escape')document.body.classList.contains('max')?big(false):D?endDrill():$('close').click();
   else if(!D&&e.key=='ArrowRight'){e.preventDefault();step(1)}
   else if(!D&&e.key=='ArrowLeft'){e.preventDefault();step(-1)}});
