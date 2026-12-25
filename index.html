@@ -17,7 +17,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--know);outline-offset:2px}
 [hidden]{display:none!important}
 svg{display:block;width:100%;height:auto}
-.wrap{max-width:1320px;margin:0 auto;padding-inline:max(16px,3vw)}
+.wrap{max-width:1560px;margin:0 auto;padding-inline:max(16px,3vw)}
 
 /* yellow band */
 header{background:var(--yel);color:var(--blk);padding-block:22px 18px}
@@ -44,7 +44,7 @@ h1{font-size:clamp(32px,4.4vw,46px);line-height:1.05;margin:0;font-weight:700;le
 #drill{margin-left:auto}
 
 /* list + panel */
-.cols{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:32px;padding-bottom:64px;align-items:start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) clamp(480px,47vw,800px);gap:28px;padding-bottom:64px;align-items:start}
 section>h2{font-size:22px;line-height:1.2;margin:0}
 section>p{margin:2px 0 12px;color:var(--soft);max-width:65ch}
 section{margin-bottom:34px}
@@ -82,7 +82,15 @@ aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;backg
 .vid .btn:hover,.seg .btn:hover{background:var(--line)}
 .btn[aria-pressed=true],.seg .btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .yt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;background:var(--yel);color:var(--blk);font-weight:500;text-decoration:none;margin-bottom:16px;padding:6px 14px;text-align:center}
-.linkmode #stage,.linkmode .vid{display:none}
+.linkmode #player{display:none}
+#seek{width:100%;height:32px;margin:2px 0 0;accent-color:var(--know);cursor:pointer}
+#pp{min-width:84px}
+#cap{display:none}.max #cap{display:block;color:#fff;text-align:center;font-size:clamp(17px,2.2vw,26px);font-weight:500;line-height:1.3;word-spacing:.15em;padding-top:8px}
+.max #player{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+.max #stage{flex:1;aspect-ratio:auto;border-radius:0}
+.max #player .vid{margin:4px 0 10px;justify-content:center}
+.max #player .btn{background:#2b2d31;color:#fff}.max #player .btn[aria-pressed=true]{background:#fff;color:#141518}
+.max aside,body.max:not(.drill) aside{z-index:20;overflow:visible}.max{overflow:hidden}
 body:not(.linkmode) .yt{display:none}
 .now{display:grid;grid-template-columns:112px 1fr;gap:16px;align-items:center}
 .alg{font-size:21px;font-weight:500;line-height:1.4;word-spacing:.15em;margin:0}
@@ -100,7 +108,7 @@ aside p{margin:0}
 #quiz .big svg{transition:transform .5s}
 .qb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px}
 .qb .btn{min-height:52px}
-.drill .cols{grid-template-columns:minmax(0,560px);justify-content:center;padding-top:20px}
+.drill .cols{grid-template-columns:minmax(0,820px);justify-content:center;padding-top:20px}
 .drill #list,.drill .tools,.drill #shapes,.drill .browse{display:none}
 .drill aside{position:static;max-height:none}
 .drill.hide .answer{position:absolute;left:-9999px;width:400px;visibility:hidden}
@@ -108,15 +116,22 @@ aside p{margin:0}
 footer{color:var(--soft);font-size:14px;padding-block:20px 40px;border-top:1px solid var(--line)}
 footer a{color:inherit}
 
-@media(max-width:1180px){#shapes{grid-template-columns:repeat(4,1fr)}.cols{grid-template-columns:minmax(0,1fr) 370px;gap:22px}}
+@media(max-width:1180px){#shapes{grid-template-columns:repeat(4,1fr)}.cols{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}}
 @media(max-width:940px){
  #shapes{grid-template-columns:none;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:148px;overflow-x:auto;margin-inline:calc(-1*max(16px,3vw));padding:4px max(16px,3vw)}
  .cols{grid-template-columns:minmax(0,1fr)}
  body:not(.drill) aside{position:fixed;inset:auto 0 0;z-index:5;max-height:92vh;max-height:92dvh;border-radius:18px 18px 0 0;visibility:hidden;transform:translateY(100%);box-shadow:0 -8px 40px #0006}
  body.open:not(.drill) aside{visibility:visible;transform:none}
  #drill{margin-left:0}
+ body:not(.max) #stage{margin-inline:-16px;border-radius:0}
 }
 @media(min-width:941px){#close{display:none}}
+@media(max-height:480px) and (orientation:landscape){
+ .max #player{display:grid;grid-template-columns:minmax(0,1fr) 124px;grid-template-rows:minmax(0,1fr) 26px;column-gap:10px}
+ .max #stage{aspect-ratio:auto;height:100%}.max #cap{display:none}.max #seek{grid-row:2;height:24px;margin:0}
+ .max #player .vid{grid-column:2;grid-row:1/3;margin:0;flex-flow:column;flex-wrap:nowrap;justify-content:center;gap:5px}
+ .max #player .btn{flex:0 1 44px;min-height:36px;font-size:14px;padding:0 6px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -154,14 +169,18 @@ footer a{color:inherit}
           <button class="ic" id="next" type="button" aria-label="Next case">→</button>
           <button class="ic" id="close" type="button" aria-label="Close">×</button>
         </div>
-        <div id="stage"><div id="yt"></div></div>
+        <div id="player"><div id="stage"><div id="yt"></div></div>
+        <p id="cap"></p>
+        <input type="range" id="seek" min="0" max="1" step="0.005" value="0" aria-label="Position in this clip">
         <div class="vid">
+          <button class="btn" type="button" id="pp">Play</button>
           <button class="btn" type="button" data-r="0.5">0.5×</button>
           <button class="btn" type="button" data-r="0.75">0.75×</button>
           <button class="btn" type="button" data-r="1">1×</button>
           <button class="btn" type="button" id="loop">Loop</button>
-          <button class="btn" type="button" id="again">Restart clip</button>
-        </div>
+          <button class="btn" type="button" id="again">Restart</button>
+          <button class="btn" type="button" id="full">Full screen</button>
+        </div></div>
         <a class="yt" id="ytl" target="_blank" rel="noopener"></a>
         <div class="now"><div id="pic"></div><p class="alg" id="alg"></p></div>
         <h3>Set it up on a solved cube, yellow on top</h3>
@@ -310,7 +329,7 @@ const drawList=()=>{
 };
 const drawPanel=()=>{const c=BY[S.sel];
   $('title').innerHTML=`OLL ${c.n}<small>${SHAPES[c.sh][0]}</small>`;
-  $('pic').innerHTML=pic(c.map);$('alg').textContent=c.alg;$('setup').textContent=c.setup;
+  $('pic').innerHTML=pic(c.map);$('alg').textContent=c.alg;$('cap').textContent=c.alg;$('setup').textContent=c.setup;
   $('altbox').hidden=!c.alts.length;$('alts').innerHTML=c.alts.map(a=>`<li>${esc(a)}</li>`).join('');
   $('ytl').href=link(c);$('ytl').textContent=`Watch OLL ${c.n} on YouTube at ${clock(c.a)}`;
   [...$('seg').children].forEach((b,i)=>b.setAttribute('aria-pressed',stat(c.n)==i));
@@ -327,11 +346,19 @@ const linkMode=on=>{wait=false;ready=!on;document.body.classList.toggle('linkmod
 const playClip=()=>{want=wait;if(!ready)return;const c=BY[S.sel];yt.seekTo(c.a+.05,true);yt.setPlaybackRate(+S.rate);yt.playVideo()};
 if(!wait)linkMode(true);else{
   window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{width:'100%',height:'100%',videoId:VIDEO,host:'https://www.youtube-nocookie.com',
-    playerVars:{playsinline:1,rel:0,start:Math.ceil(BY[S.sel].a),origin:location.origin},
-    events:{onReady:()=>{linkMode(false);if(want)playClip()},onError:()=>linkMode(true)}})};
+    playerVars:{controls:0,disablekb:1,fs:0,iv_load_policy:3,playsinline:1,rel:0,start:Math.ceil(BY[S.sel].a),origin:location.origin},
+    events:{onReady:()=>{linkMode(false);if(want)playClip()},onStateChange:e=>$('pp').textContent=e.data==1||e.data==3?'Pause':'Play',onError:()=>linkMode(true)}})};
   const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>linkMode(true);document.head.append(s);setTimeout(()=>{if(wait)linkMode(true)},12000);
 }
-setInterval(()=>{if(!ready||!S.loop||yt.getPlayerState?.()!=1)return;const c=BY[S.sel],t=yt.getCurrentTime();if(t>c.b-.15||t<c.a-1)yt.seekTo(c.a+.05,true)},100);
+let drag=false;
+setInterval(()=>{if(!ready||!yt.getCurrentTime)return;const c=BY[S.sel],t=yt.getCurrentTime();
+  if(!drag)$('seek').value=(t-c.a)/(c.b-c.a);
+  if(yt.getPlayerState()!=1)return;
+  if(t<c.a-1||t>c.b+.4)yt.seekTo(c.a+.05,true);
+  else if(t>c.b-.15)S.loop?yt.seekTo(c.a+.05,true):yt.pauseVideo()},100);
+const playPause=()=>{if(!ready)return;const c=BY[S.sel],t=yt.getCurrentTime();if(yt.getPlayerState()==1)yt.pauseVideo();else if(t<c.a-1||t>c.b-.3)playClip();else yt.playVideo()};
+const big=on=>{document.body.classList.toggle('max',on);$('full').textContent=on?'Exit full screen':'Full screen';
+  if(on)$('player').requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen()};
 
 const select=(n,play=true)=>{S.sel=+n;save();drawPanel();if(play)playClip()};
 const step=d=>{const v=visible();if(!v.length)return;const i=v.findIndex(c=>c.n==S.sel);select(v[i<0?0:(i+d+v.length)%v.length].n);
@@ -370,14 +397,19 @@ $('seg').onclick=e=>{const i=[...$('seg').children].indexOf(e.target);if(i>=0)se
 $('note').oninput=e=>{S.note[S.sel]=e.target.value;save()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('close').onclick=()=>{open(false);if(ready)yt.pauseVideo()};
-$('again').onclick=playClip;
+$('again').onclick=playClip;$('pp').onclick=playPause;
+$('full').onclick=()=>big(!document.body.classList.contains('max'));
+addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)big(false)});
+$('seek').oninput=e=>{drag=true;const c=BY[S.sel];if(ready)yt.seekTo(c.a+.05+e.target.value*(c.b-c.a-.4),true)};
+$('seek').onchange=()=>setTimeout(()=>drag=false,300);
 $('loop').onclick=()=>{S.loop=!S.loop;save();drawPanel()};
 document.querySelector('.vid').addEventListener('click',e=>{const r=e.target.dataset.r;if(!r)return;S.rate=+r;save();drawPanel();if(ready)yt.setPlaybackRate(S.rate)});
 $('drill').onclick=()=>startDrill(visible().map(c=>c.n));
 $('qend').onclick=endDrill;
 $('qbody').onclick=e=>{const a=e.target.dataset.d;if(a)answer(a)};
 addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(e.key=='Escape')D?endDrill():$('close').click();
+  if(e.key==' '&&!/BUTTON|^A$/.test(e.target.tagName)){e.preventDefault();playPause()}
+  else if(e.key=='Escape')document.body.classList.contains('max')?big(false):D?endDrill():$('close').click();
   else if(!D&&e.key=='ArrowRight'){e.preventDefault();step(1)}
   else if(!D&&e.key=='ArrowLeft'){e.preventDefault();step(-1)}});
 
